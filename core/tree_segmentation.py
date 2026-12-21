@@ -2,11 +2,11 @@ r"""Tách nền ảnh cây bằng BiRefNet-General, dùng như module hoặc dò
 
 Cài môi trường riêng (PowerShell, tại thư mục dự án):
     .\.venv\Scripts\python.exe -m venv .qa/birefnet-venv
-    .\.qa\birefnet-venv\Scripts\python.exe -m pip install "rembg[cpu]==2.0.94"
+    .\.qa\birefnet-venv\Scripts\python.exe -m pip install "rembg[cpu]==2.0.67"
 
 Chạy ảnh mẫu mặc định, hoặc truyền đường dẫn ảnh của bạn:
-    .\.qa\birefnet-venv\Scripts\python.exe -X utf8 tree_segmentation.py
-    .\.qa\birefnet-venv\Scripts\python.exe -X utf8 tree_segmentation.py "D:\anh\cay.jpg"
+    .\.qa\birefnet-venv\Scripts\python.exe -X utf8 -m core.tree_segmentation
+    .\.qa\birefnet-venv\Scripts\python.exe -X utf8 -m core.tree_segmentation "D:\anh\cay.jpg"
 
 Lần đầu cần Internet để tải model; các lần sau dùng model đã lưu trong .qa.
 Model tách đối tượng nổi bật, không nhận diện loài cây.
@@ -23,7 +23,7 @@ from time import perf_counter
 from PIL import Image, ImageChops, ImageOps
 
 
-PROJECT = Path(__file__).resolve().parent
+PROJECT = Path(__file__).resolve().parents[1]
 MODEL = "birefnet-general"
 MODEL_CACHE = PROJECT / ".qa" / "birefnet-cache"
 MAX_PIXELS = 25_000_000
@@ -57,23 +57,29 @@ class TreeSegmenter:
         if threads < 1:
             raise ValueError("Số CPU thread phải lớn hơn hoặc bằng 1.")
         # Giữ đường dẫn cũ để dùng lại model và cache đã tải khi chạy thử.
-        os.environ.setdefault("U2NET_HOME", str(MODEL_CACHE / "models"))
         os.environ.setdefault("NUMBA_CACHE_DIR", str(MODEL_CACHE / "numba"))
         try:
             import onnxruntime as ort
-            from rembg import new_session, remove
+            from rembg import remove
+            from rembg.sessions.birefnet_general import BiRefNetSessionGeneral
         except ImportError as error:
             raise RuntimeError(
                 "Thiếu thư viện tách nền. Cài bằng lệnh PowerShell:\n"
-                f'  & "{sys.executable}" -m pip install "rembg[cpu]==2.0.94"'
+                f'  & "{sys.executable}" -m pip install "rembg[cpu]==2.0.67"'
             ) from error
 
+        cache = MODEL_CACHE / "models"
+        cached_model = cache / "models" / MODEL / f"{MODEL}.onnx"
+        # rembg 2.0.67 dùng thư mục phẳng; tận dụng trọng số đã tải bằng bản mới.
+        if cached_model.is_file() and not hasattr(BiRefNetSessionGeneral, "resolve_existing"):
+            cache = cached_model.parent
+        os.environ.setdefault("U2NET_HOME", str(cache))
         options = ort.SessionOptions()
         options.intra_op_num_threads = threads
         options.inter_op_num_threads = threads
         started = perf_counter()
-        self._session = new_session(
-            MODEL, sess_opts=options, providers=["CPUExecutionProvider"],
+        self._session = BiRefNetSessionGeneral(
+            MODEL, options, providers=["CPUExecutionProvider"],
         )
         self.load_seconds = perf_counter() - started
         self._remove = remove

@@ -10,7 +10,7 @@ import sqlite3
 
 import numpy as np
 
-from vision import DIMENSIONS, extract, prepare
+from .vision import DIMENSIONS, extract, prepare
 
 TOP_K = 5
 WEIGHTS = (0.3, 0.4, 0.3)

@@ -1,4 +1,4 @@
-"""Feature extraction identical to the supplied Colab exporter (not the old custom implementation)."""
+"""Validate/prepare query images and extract the descriptors used by the Colab exporter."""
 from io import BytesIO
 import cv2
 import numpy as np
@@ -11,22 +11,24 @@ MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 MAX_PIXELS = 25_000_000
 
 
-def prepare(data: bytes) -> Image.Image:
+def decode(data: bytes) -> Image.Image:
+    """Validate an upload and keep its original size/alpha for segmentation."""
     try:
         with Image.open(BytesIO(data)) as source:
             if source.format not in ('JPEG', 'PNG'):
                 raise ValueError('Chỉ hỗ trợ ảnh JPEG hoặc PNG.')
             if source.width * source.height > MAX_PIXELS:
                 raise ValueError('Ảnh vượt giới hạn 25 triệu pixel.')
-            oriented = ImageOps.exif_transpose(source)
-            if 'A' in oriented.getbands() or 'transparency' in oriented.info:
-                rgba = oriented.convert('RGBA')
-                image = Image.new('RGB', rgba.size)
-                image.paste(rgba, mask=rgba.getchannel('A'))
-            else:
-                image = oriented.convert('RGB')
+            return ImageOps.exif_transpose(source).convert('RGBA')
     except (UnidentifiedImageError, Image.DecompressionBombError, OSError, SyntaxError) as exc:
         raise ValueError('Không đọc được ảnh JPEG/PNG hợp lệ.') from exc
+
+
+def prepare(data: bytes | Image.Image) -> Image.Image:
+    """Composite onto black and fit to 512x512, including segmented RGBA images."""
+    source = decode(data) if isinstance(data, bytes) else data.convert('RGBA')
+    image = Image.new('RGB', source.size)
+    image.paste(source, mask=source.getchannel('A'))
     if image.size == (SIZE, SIZE):
         return image
     # Query preprocessing only: the reference dataset files are already 512x512.

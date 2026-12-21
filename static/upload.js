@@ -33,7 +33,7 @@ if (zone) {
   });
   form.addEventListener("submit", () => {
     status.hidden = false;
-    status.textContent = "Đang tìm ảnh tương tự…";
+    status.textContent = "Đang tách nền và tìm ảnh tương tự… Vui lòng chờ.";
   });
   const resultsTitle = document.querySelector("#results-title");
   if (resultsTitle) {

@@ -4,7 +4,7 @@
   <section class="hero{% if not featured %} hero-solo{% endif %}">
     <div class="hero-copy">
       <h1>Tìm kiếm ảnh cây<br class="desktop-break"> theo nội dung</h1>
-      <p>Tải lên một ảnh cây để tìm 5 ảnh gần nhất dựa trên màu sắc, hình dạng và kết cấu.</p>
+      <p>Tải lên một ảnh cây. Hệ thống tách nền rồi tìm 5 ảnh gần nhất dựa trên màu sắc, hình dạng và kết cấu.</p>
       <dl class="hero-stats">
         <div><dt>Ảnh trong kho</dt><dd>{{ total }}</dd></div>
         <div><dt>Nhóm cây</dt><dd>{{ groups }}</dd></div>
@@ -32,7 +32,7 @@
         <p id="upload-status" class="upload-status" aria-live="polite" hidden></p>
         <label for="scope" class="muted">Phạm vi tìm kiếm</label>
         <select name="scope" id="scope" class="scope-select">
-          <option value="database" {% if scope != 'all' %}selected{% endif %}>488 ảnh Database — cùng cấu hình đánh giá Colab</option>
+          <option value="database" {% if scope != 'all' %}selected{% endif %}>488 ảnh Database — kho tìm kiếm</option>
           <option value="all" {% if scope == 'all' %}selected{% endif %}>610 ảnh — kho đầy đủ (chế độ demo)</option>
         </select>
         <button class="button" type="submit">Tìm ảnh tương tự</button>
@@ -46,17 +46,28 @@
         <div><dt><strong>GLCM</strong><span>Kết cấu</span></dt><dd>30%</dd></div>
       </dl>
       <p class="muted">Mỗi điểm thành phần được tính bằng độ tương đồng cosine.</p>
+      <p class="muted">BiRefNet tách nền ảnh tải lên trước khi trích đặc trưng. Ảnh và vector trong kho được giữ nguyên.</p>
     </section>
   </div>
 
   {% if results %}
     <section class="results-section" id="ket-qua" aria-labelledby="results-title">
       <div class="section-heading">
-        <div><h2 id="results-title" tabindex="-1">Kết quả tìm kiếm</h2><p class="muted">{{ results|length }} ảnh xếp theo độ tương đồng · {% if scope == "all" %}610 ảnh (demo, không phải phép đánh giá){% else %}488 ảnh Database (chuẩn Colab){% endif %}</p></div>
-        <figure class="query-thumb">
-          <img src="data:image/png;base64,{{ preview }}" alt="Ảnh truy vấn đã chuẩn hóa">
-          <figcaption>Ảnh truy vấn</figcaption>
-        </figure>
+        <div>
+          <h2 id="results-title" tabindex="-1">Kết quả tìm kiếm</h2>
+          <p class="muted">{{ results|length }} ảnh xếp theo độ tương đồng · {% if scope == "all" %}610 ảnh (demo){% else %}488 ảnh Database{% endif %}</p>
+          <p class="muted">Tách nền ảnh truy vấn: {{ '%.2f'|format(segmentation_seconds) }} giây</p>
+        </div>
+        <div class="query-previews">
+          <figure class="query-thumb">
+            <img src="data:image/png;base64,{{ original_preview }}" alt="Ảnh tải lên trước khi tách nền">
+            <figcaption>Ảnh ban đầu</figcaption>
+          </figure>
+          <figure class="query-thumb">
+            <img src="data:image/png;base64,{{ preview }}" alt="Ảnh truy vấn sau khi tách nền và chuẩn hóa">
+            <figcaption>Sau tách nền</figcaption>
+          </figure>
+        </div>
       </div>
       <div class="result-grid">
         {% for match in results %}

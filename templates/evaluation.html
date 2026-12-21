@@ -41,6 +41,7 @@
       <h2>Quy trình đo</h2>
       <p>Giữ nguyên danh sách chia tập Colab: 122 ảnh Query và 488 ảnh Database. Mỗi truy vấn chỉ tìm trên 488 ảnh Database (không tự tìm chính nó). Precision@5 được tính trung bình trên 122 truy vấn với HSV 0,3 + HOG 0,4 + GLCM 0,3.</p>
       <p class="muted">Số vị trí Top-5 đúng loài: {{ report.hits_combined }} / {{ report.queries * 5 }} · Mốc báo cáo: 25,57%</p>
+      <p class="muted">Phép đo này dùng vector gốc từ Colab, chưa áp dụng bước tách nền ảnh tải lên của trang tìm kiếm.</p>
     </section>
   {% else %}
     <p class="panel">Chưa có kết quả đánh giá. Chạy lệnh đánh giá sau khi nhập kho ảnh.</p>

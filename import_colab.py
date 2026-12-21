@@ -3,7 +3,7 @@ import sqlite3
 import unicodedata
 from pathlib import Path
 from hashlib import sha256
-from catalog import Catalog, species_name
+from core.catalog import Catalog, evaluate, species_name
 
 ROOT = Path(__file__).resolve().parent
 DATASET = ROOT / 'Dataset_CSDLDPT_512-20261120T163644Z-1-001' / 'Dataset_CSDLDPT_512'
@@ -40,7 +40,7 @@ def main():
                        (image_path.stem,image_path.name,species_name(unicodedata.normalize("NFC", species)),512,512,'JPEG',actual_rel,split,idx))
             db.execute('''INSERT INTO image_features (Tree_ID,digest,HSV,HOG,GLCM)
                           VALUES(?,?,?,?,?)''',(image_path.stem,digest,hsv,hog,glcm))
-    report = __import__('catalog').evaluate(catalogue)
+    report = evaluate(catalogue)
     assert report['hits_combined'] == 156, report
     print(f"Imported {len(rows)} images, Precision@5={report['overall'][-1]:.8%}")
 

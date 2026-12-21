@@ -1,0 +1,6 @@
+Flask>=3.0,<4.0
+numpy>=2.0,<3.0
+Pillow>=11.0,<13.0
+opencv-python-headless>=4.10,<5.0
+scikit-image>=0.24,<0.27
+scikit-learn>=1.5,<2.0

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Kho ảnh{% endblock %}
+{% block content %}
+  <header class="page-heading">
+    <h1>Kho ảnh cây</h1>
+    <p class="muted">{{ total }} ảnh JPEG/PNG · {{ counts|length }} nhóm cây</p>
+  </header>
+  {% if counts %}
+    <nav class="filters" aria-label="Lọc theo loài">
+      <a href="{{ url_for('gallery') }}"{% if not selected %} aria-current="true"{% endif %}>Tất cả <span>{{ total }}</span></a>
+      {% for name, count in counts.items() %}
+        <a href="{{ url_for('gallery', loai=name) }}"{% if name == selected %} aria-current="true"{% endif %}>{{ name|label }} <span>{{ count }}</span></a>
+      {% endfor %}
+    </nav>
+    <div class="section-heading gallery-heading">
+      <h2>{{ selected|label if selected else 'Tất cả ảnh' }}</h2>
+      <p class="muted">{{ matched }} ảnh · Trang {{ page }}/{{ pages }}</p>
+    </div>
+    <div class="image-grid">
+      {% for item in items %}
+        <article class="image-card">
+          <a href="{{ url_for('media', tree_id=item.tree_id) }}" class="card-image" aria-label="Xem ảnh {{ item.tree_id }}">
+            <img src="{{ url_for('media', tree_id=item.tree_id) }}" alt="Cây {{ item.label|label }}" loading="lazy">
+          </a>
+          <div class="card-content"><h3>{{ item.label|label }}</h3><p class="muted tree-id">{{ item.tree_id }}</p></div>
+        </article>
+      {% endfor %}
+    </div>
+    {% if pages > 1 %}
+      <nav class="pagination" aria-label="Phân trang kho ảnh">
+        {% if page > 1 %}<a class="button secondary" href="{{ url_for('gallery', loai=selected, trang=page-1) }}">Trang trước</a>{% endif %}
+        <span>{{ page }} / {{ pages }}</span>
+        {% if page < pages %}<a class="button secondary" href="{{ url_for('gallery', loai=selected, trang=page+1) }}">Trang sau</a>{% endif %}
+      </nav>
+    {% endif %}
+  {% else %}
+    <p class="panel">Kho ảnh đang trống. Chạy lệnh nhập bộ ảnh để bắt đầu.</p>
+  {% endif %}
+{% endblock %}

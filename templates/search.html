@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Tìm kiếm ảnh{% endblock %}
+{% block content %}
+  <section class="hero{% if not featured %} hero-solo{% endif %}">
+    <div class="hero-copy">
+      <h1>Tìm kiếm ảnh cây<br class="desktop-break"> theo nội dung</h1>
+      <p>Tải lên một ảnh cây để tìm 5 ảnh gần nhất dựa trên màu sắc, hình dạng và kết cấu.</p>
+      <dl class="hero-stats">
+        <div><dt>Ảnh trong kho</dt><dd>{{ total }}</dd></div>
+        <div><dt>Nhóm cây</dt><dd>{{ groups }}</dd></div>
+      </dl>
+    </div>
+    {% if featured %}
+      <figure class="hero-image">
+        <img src="{{ url_for('media', tree_id=featured.tree_id) }}" alt="Ảnh cây {{ featured.label|label }} trong kho">
+        <figcaption>{{ featured.label|label }} <span>·</span> {{ featured.tree_id }}</figcaption>
+      </figure>
+    {% endif %}
+  </section>
+
+  <div class="search-grid">
+    <section class="panel upload-panel" aria-labelledby="upload-title">
+      <h2 id="upload-title">Ảnh truy vấn</h2>
+      {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+      <form method="post" enctype="multipart/form-data" id="upload-form">
+        <label class="dropzone" id="dropzone">
+          <input type="file" name="image" accept="image/jpeg,image/png" required id="image-input">
+          <span class="upload-icon" aria-hidden="true">+</span>
+          <strong id="drop-label">Chọn ảnh hoặc kéo thả vào đây</strong>
+          <span class="muted">JPEG hoặc PNG · Tối đa 10 MB</span>
+        </label>
+        <p id="upload-status" class="upload-status" aria-live="polite" hidden></p>
+        <label for="scope" class="muted">Phạm vi tìm kiếm</label>
+        <select name="scope" id="scope" class="scope-select">
+          <option value="database" {% if scope != 'all' %}selected{% endif %}>488 ảnh Database — cùng cấu hình đánh giá Colab</option>
+          <option value="all" {% if scope == 'all' %}selected{% endif %}>610 ảnh — kho đầy đủ (chế độ demo)</option>
+        </select>
+        <button class="button" type="submit">Tìm ảnh tương tự</button>
+      </form>
+    </section>
+    <section class="panel method-panel" aria-labelledby="method-title">
+      <h2 id="method-title">Cách tính điểm</h2>
+      <dl class="feature-list">
+        <div><dt><strong>HSV</strong><span>Màu sắc</span></dt><dd>30%</dd></div>
+        <div><dt><strong>HOG</strong><span>Hình dạng</span></dt><dd>40%</dd></div>
+        <div><dt><strong>GLCM</strong><span>Kết cấu</span></dt><dd>30%</dd></div>
+      </dl>
+      <p class="muted">Mỗi điểm thành phần được tính bằng độ tương đồng cosine.</p>
+    </section>
+  </div>
+
+  {% if results %}
+    <section class="results-section" id="ket-qua" aria-labelledby="results-title">
+      <div class="section-heading">
+        <div><h2 id="results-title" tabindex="-1">Kết quả tìm kiếm</h2><p class="muted">{{ results|length }} ảnh xếp theo độ tương đồng · {% if scope == "all" %}610 ảnh (demo, không phải phép đánh giá){% else %}488 ảnh Database (chuẩn Colab){% endif %}</p></div>
+        <figure class="query-thumb">
+          <img src="data:image/png;base64,{{ preview }}" alt="Ảnh truy vấn đã chuẩn hóa">
+          <figcaption>Ảnh truy vấn</figcaption>
+        </figure>
+      </div>
+      <div class="result-grid">
+        {% for match in results %}
+          <article class="result-card">
+            <div class="card-image">
+              <img src="{{ url_for('media', tree_id=match.item.tree_id) }}" alt="Cây {{ match.item.label|label }}">
+              <span class="rank">Hạng {{ loop.index }}</span>
+            </div>
+            <div class="card-content">
+              <div class="card-title"><h3>{{ match.item.label|label }}</h3><strong title="Điểm tương đồng tổng hợp">{{ match.total|score }}</strong></div>
+              <p class="muted tree-id">{{ match.item.tree_id }}</p>
+              <details>
+                <summary>Điểm thành phần</summary>
+                <dl class="score-breakdown">
+                  {% for name, score in [('HSV', match.scores[0]), ('HOG', match.scores[1]), ('GLCM', match.scores[2])] %}
+                    <div><dt>{{ name }}</dt><dd>{{ score|score }}</dd></div>
+                  {% endfor %}
+                </dl>
+              </details>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+{% endblock %}

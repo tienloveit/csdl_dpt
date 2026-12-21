@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Đánh giá{% endblock %}
+{% block content %}
+  <header class="page-heading">
+    <h1>Đánh giá tìm kiếm</h1>
+    <p class="muted">Precision@5 là tỷ lệ ảnh cùng nhãn trong 5 kết quả đầu.</p>
+  </header>
+  {% if report %}
+    <section aria-labelledby="summary-title">
+      <div class="section-heading">
+        <h2 id="summary-title">Kết quả tổng thể</h2>
+        <p class="muted">{{ report.queries }} lượt truy vấn</p>
+      </div>
+      <div class="metric-grid">
+        {% for method in report.methods %}
+          <div class="metric{% if loop.last %} metric-combined{% endif %}">
+            <h3>{{ method }}</h3>
+            <strong>{{ report.overall[loop.index0]|percent }}</strong>
+            <progress value="{{ report.overall[loop.index0] }}" max="1" aria-label="Precision@5 của {{ method }}"></progress>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+    <section class="panel table-panel" aria-labelledby="per-label-title">
+      <h2 id="per-label-title">Kết quả theo loài</h2>
+      <div class="table-scroll" tabindex="0" role="region" aria-labelledby="per-label-title">
+        <table>
+          <thead><tr><th scope="col">Loài</th><th scope="col">Lượt truy vấn</th>{% for method in report.methods %}<th scope="col">{{ method }}</th>{% endfor %}</tr></thead>
+          <tbody>
+            {% for row in report.per_label %}
+              <tr><th scope="row">{{ row.label|label }}</th><td>{{ row.queries }}</td>{% for value in row.precision %}<td>{{ value|percent }}</td>{% endfor %}</tr>
+            {% endfor %}
+          </tbody>
+          <tfoot>
+            <tr><th scope="row">Trung bình đều theo loài</th><td>—</td>{% for value in report.macro %}<td>{{ value|percent }}</td>{% endfor %}</tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+    <section class="panel protocol">
+      <h2>Quy trình đo</h2>
+      <p>Giữ nguyên danh sách chia tập Colab: 122 ảnh Query và 488 ảnh Database. Mỗi truy vấn chỉ tìm trên 488 ảnh Database (không tự tìm chính nó). Precision@5 được tính trung bình trên 122 truy vấn với HSV 0,3 + HOG 0,4 + GLCM 0,3.</p>
+      <p class="muted">Số vị trí Top-5 đúng loài: {{ report.hits_combined }} / {{ report.queries * 5 }} · Mốc báo cáo: 25,57%</p>
+    </section>
+  {% else %}
+    <p class="panel">Chưa có kết quả đánh giá. Chạy lệnh đánh giá sau khi nhập kho ảnh.</p>
+  {% endif %}
+{% endblock %}

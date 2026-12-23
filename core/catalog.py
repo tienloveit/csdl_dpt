@@ -245,24 +245,35 @@ class Index:
         return [Match(self.items[i], tuple(float(g[i]) for g in parts), float(total[i])) for i in rank]
 
 
-def evaluate(catalog: Catalog):
-    """The SAME fixed Colab protocol: 122 queries versus 488 database images."""
+def evaluate(catalog: Catalog, *, stratified=False):
+    """Measure Precision@5 using the stored Colab split or a new stratified split."""
     from sklearn.metrics.pairwise import cosine_similarity
     from sklearn.preprocessing import normalize
-    with closing(catalog.connect()) as db:
-        rows_q = db.execute(f"""SELECT {ITEM_COLUMNS}, HSV, HOG, GLCM FROM {IMAGE_FEATURES}
-            WHERE split_type='query' ORDER BY row_index""").fetchall()
-        rows_d = db.execute(f"""SELECT {ITEM_COLUMNS}, HSV, HOG, GLCM FROM {IMAGE_FEATURES}
-            WHERE split_type='database' ORDER BY row_index""").fetchall()
-    if (len(rows_q), len(rows_d)) != (122,488):
-        raise ValueError('Phải có đúng 122 query và 488 database theo split của Colab.')
+    if stratified:
+        from sklearn.model_selection import train_test_split
+
+        rows = catalog.feature_rows('all')
+        rows_d, rows_q = train_test_split(
+            rows, test_size=0.2, random_state=42, stratify=[row[1] for row in rows],
+        )
+        if len(rows_d) < TOP_K:
+            raise ValueError(f'Cần ít nhất {TOP_K} ảnh trong tập tìm kiếm để đánh giá.')
+    else:
+        with closing(catalog.connect()) as db:
+            rows_q = db.execute(f"""SELECT {ITEM_COLUMNS}, HSV, HOG, GLCM FROM {IMAGE_FEATURES}
+                WHERE split_type='query' ORDER BY row_index""").fetchall()
+            rows_d = db.execute(f"""SELECT {ITEM_COLUMNS}, HSV, HOG, GLCM FROM {IMAGE_FEATURES}
+                WHERE split_type='database' ORDER BY row_index""").fetchall()
+        if (len(rows_q), len(rows_d)) != (122,488):
+            raise ValueError('Phải có đúng 122 query và 488 database theo split của Colab.')
     q = Index(rows_q); d = Index(rows_d)
     sims = [cosine_similarity(normalize(qm), normalize(dm))
             for qm, dm in zip(q.matrices, d.matrices)]
     combined = WEIGHTS[0]*sims[0] + WEIGHTS[1]*sims[1] + WEIGHTS[2]*sims[2]
     labels_q = np.array([x.label for x in q.items]); labels_d = np.array([x.label for x in d.items])
     all_sim = sims + [combined]
-    order = [np.argsort(-m, axis=1)[:,:TOP_K] for m in all_sim]
+    sort_kind = 'stable' if stratified else None
+    order = [np.argsort(-m, axis=1, kind=sort_kind)[:,:TOP_K] for m in all_sim]
     per_label = []
     for label in sorted(set(labels_q)):
         selected = np.flatnonzero(labels_q == label)
@@ -274,6 +285,9 @@ def evaluate(catalog: Catalog):
               'macro':np.mean([r['precision'] for r in per_label],axis=0).tolist(),
               'protocol':'Colab cố định: 122 ảnh Query, 488 ảnh Database, random_state=42',
               'hits_combined':int((labels_d[order[-1]]==labels_q[:,None]).sum())}
+    if stratified:
+        report['protocol'] = 'Chia 80/20 theo loài trên kho hiện tại, random_state=42'
+        report['stratified'] = True
     with catalog.write() as db:
         db.execute('INSERT OR REPLACE INTO evaluation VALUES (1, ?)',(json.dumps(report),))
     return report
